@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Shanghai Rummy — Online</title>
+
+<style>:root{
+  --felt:#0b3a2b; --felt2:#115a42; --chip:#f1efe6; --ink:#121212; --accent:#ffd166; --danger:#ff6b6b; --ok:#06d6a0; --muted:#8aa39b; --white:#fff;
+}
+html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;background:radial-gradient(circle at 50% 20%, var(--felt2), var(--felt));color:#eee}
+#app{min-height:100%;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#0a0a0a;border-bottom:1px solid #222}
+.topbar h1{font-size:20px;margin:0}
+.topbar .right>*{margin-left:8px}
+.panel{max-width:1200px;margin:20px auto;padding:12px;background:rgba(0,0,0,0.35);border:1px solid #223;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.hidden{display:none}
+.lobby-content{display:grid;grid-template-columns: 1fr 1fr 0.8fr;gap:16px}
+.players ul{list-style:none;padding:0;margin:0;border:1px solid #334;border-radius:8px;overflow:hidden}
+.players li{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #2a2a2a}
+.players li:last-child{border-bottom:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:flex;flex-direction:column;font-size:12px;color:#ddd}
+input,select,button{padding:8px;border-radius:8px;border:1px solid #333;background:#111;color:#eee}
+button.primary{background:#115a42}
+button:disabled{opacity:.6}
+.table-grid{display:grid;grid-template-columns: 1fr 1.2fr 0.8fr;gap:12px}
+.otherPlayers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seat{background:rgba(0,0,0,0.25);padding:6px;border:1px solid #234;border-radius:10px}
+.seat .name{font-weight:600}
+.centerStacks{display:grid;grid-template-rows:auto auto;gap:10px;align-items:start;justify-items:center}
+.pile{width:120px;height:160px;border-radius:12px;background:linear-gradient(145deg,#fffaf2,#e9e1d1);color:#111;border:2px solid #c9c0aa;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 4px 22px rgba(0,0,0,.3) inset}
+#upcard{margin-top:-100px}
+.buy{position:absolute;top:-8px;left:-8px;width:90px;height:54px;background:rgba(255,209,102,.95);color:#111;border-radius:10px;border:2px solid #caa;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:14px;z-index:2;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.buyBtn{margin-top:6px;font-size:12px;padding:6px 8px}
+.handArea{background:rgba(0,0,0,0.25);border:1px solid #234;border-radius:12px;padding:8px}
+.youbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hand{display:flex;flex-wrap:wrap;gap:6px;min-height:170px}
+.card{width:120px;height:160px;border-radius:10px;background:#fff;color:#111;border:1px solid #cfcfcf;position:relative;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.card .rank{position:absolute;left:6px;top:4px;font-weight:700}
+.card .suit{position:absolute;left:10px;top:24px;font-size:22px}
+.card .pips{position:absolute;right:6px;bottom:6px;font-size:26px}
+.card.red{color:#cc1515}
+.card.selected{outline:4px solid var(--accent)}
+.tiny{width:80px;height:110px;transform:translateY(-10px);}
+.melds{}
+.meld{background:rgba(0,0,0,0.2);padding:6px;border-radius:10px;border:1px solid #223}
+.meldTitle{font-size:12px;color:#ccc;margin-bottom:4px}
+.draft{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.draft .row{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000;padding:10px 14px;border:1px solid #333;border-radius:10px}
+.stack{position:relative}
+
+.chatPane{background:rgba(0,0,0,0.25);border:1px solid #234;border-radius:10px;padding:8px;display:flex;flex-direction:column;min-height:300px}
+.chatMessages{flex:1;overflow:auto;border:1px solid #333;border-radius:8px;padding:6px;margin-bottom:6px;background:rgba(0,0,0,0.2)}
+.chatMsg{margin:4px 0;font-size:13px}
+.chatMsg .who{font-weight:700}
+.chatInputRow{display:flex;gap:6px}
+
+/* Responsive hand layout */
+.hand{ --cardScale: 1; --cardGap: 6px; gap: var(--cardGap); flex-wrap: wrap; }
+.card{ width: calc(120px * var(--cardScale)); height: calc(160px * var(--cardScale)); }
+.card .rank{ font-size: calc(14px * var(--cardScale)); }
+.card .suit{ font-size: calc(22px * var(--cardScale)); }
+.card .pips{ font-size: calc(64px * var(--cardScale)); }
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal.hidden{display:none}
+.modal .modalContent{background:var(--chip);color:var(--ink);padding:16px 20px;border-radius:12px;border:1px solid #334;min-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.modal .title{font-weight:700;margin-bottom:12px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end}
+
+button[disabled]{opacity:.5;cursor:not-allowed;}
+
+
+/* --- Tiny card fixes for meld visibility --- */
+.card.tiny{ width:90px; height:126px; transform:none; }
+.card.tiny .rank{ left:4px; top:2px; font-size:12px; }
+.card.tiny .suit{ left:6px; top:18px; font-size:18px; }
+.card.tiny .pips{ right:4px; bottom:4px; font-size:20px; }
+
+/* Ensure meld rows display cleanly and don't overlap */
+.meld{ background:rgba(0,0,0,0.2); padding:8px; border-radius:10px; border:1px solid #223; }
+.meld .meldTitle{ font-weight:600; margin-bottom:6px; color:#cfe1ff; }
+.meld > div{ display:flex; flex-wrap:wrap; gap:6px; }
+
+
+/* ---- Hand drag-to-swap UI (refined) ---- */
+#yourHand { touch-action: none; user-select: none; }
+#yourHand .card { position: relative; }
+#yourHand .card.dragging { opacity: 0.96; box-shadow: 0 1px 2px rgba(0,0,0,0.20); cursor: grabbing; }
+#yourHand .card.drop-hover { outline: 3px dashed rgba(0,0,0,0.35); outline-offset: -3px; }
+
+
+
+/* === THEME SYSTEM & FLASHY POKER UI UPGRADE === */
+
+/* Base CSS variables already exist; extend with accents */
+:root {
+  --accent: #06d6a0;
+  --accent-2: #ffd166;
+  --elev-1: rgba(0,0,0,0.25);
+  --elev-2: rgba(0,0,0,0.35);
+  --ring: rgba(255, 255, 255, 0.6);
+}
+
+/* Felt background subtle animation */
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(1200px 600px at 50% -200px, rgba(255,255,255,0.04), transparent 60%),
+    radial-gradient(800px 400px at -10% 20%, rgba(255,255,255,0.03), transparent 55%),
+    radial-gradient(800px 400px at 110% 70%, rgba(255,255,255,0.03), transparent 55%);
+  pointer-events: none;
+  animation: drift 18s linear infinite;
+}
+@keyframes drift { 
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-2%); }
+  100% { transform: translateX(0); }
+}
+
+/* Poker table ellipse */
+#table.panel .table-grid {
+  position: relative;
+}
+#table.panel .table-grid::before{
+  content:"";
+  position:absolute;
+  inset: 6% 24%;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.45), rgba(0,0,0,0.1));
+  border: 2px solid rgba(255,255,255,0.06);
+  border-radius: 1200px/600px;
+  box-shadow: inset 0 0 80px rgba(0,0,0,0.6), 0 30px 80px rgba(0,0,0,0.35);
+  z-index:0;
+}
+#table .centerStacks, #table .chatPane, #table .otherPlayers { position:relative; z-index:1; }
+
+/* Buttons -> glossy chips */
+button, .chip-btn{
+  position: relative;
+  background: linear-gradient(var(--accent), calc(var(--accent) + 0));
+  border: none; color: white; font-weight: 700;
+  text-transform: none; letter-spacing: .2px;
+  box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.15);
+  transition: transform .12s ease, box-shadow .2s ease, filter .2s ease;
+}
+button:hover, .chip-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(0,0,0,.45); }
+button:active, .chip-btn:active { transform: translateY(0); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+
+/* Granny toggle chip */
+.ui-extras{ display:flex; align-items:center; gap:8px; margin-top:6px; }
+.chip-btn{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 12px; border-radius:999px; background:linear-gradient(180deg,#5c6bc0,#3949ab);
+}
+.chip-btn .granny-ico{ display:inline-flex; }
+.chip-btn[aria-pressed="true"]{ background: linear-gradient(180deg,#2e7d32,#1b5e20); }
+.chip-btn .label{ font-weight:700; }
+
+/* Card hover lift + shine */
+.card{
+  transition: transform .15s ease, box-shadow .2s ease, outline-color .2s ease;
+  will-change: transform;
+}
+.card:hover{ transform: translateY(-6px) rotateZ(-.2deg); box-shadow: 0 10px 26px rgba(0,0,0,.4); }
+.card::after{
+  content:"";
+  position:absolute; inset:0; border-radius:inherit;
+  background: linear-gradient(120deg, rgba(255,255,255,0.12), transparent 35%, transparent 65%, rgba(255,255,255,0.08));
+  opacity:0; transition: opacity .25s ease;
+}
+.card:hover::after{ opacity:.8; }
+
+/* Piles pulsing rim */
+.pile{ position:relative; overflow:hidden; }
+.pile::after{
+  content:""; position:absolute; inset:-2px; border-radius:12px;
+  border:2px solid rgba(255,255,255,.12); box-shadow: 0 0 0 0 rgba(255,255,255,.0);
+  animation: rim 2.6s ease-in-out infinite;
+}
+@keyframes rim{
+  0%{ box-shadow: 0 0 0 0 rgba(255,255,255,.2); }
+  70%{ box-shadow: 0 0 0 14px rgba(255,255,255,0); }
+  100%{ box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+}
+
+/* Chat polish */
+.chatPane{ backdrop-filter: blur(4px) saturate(1.05); }
+.chatMessages .chatMsg{ padding:4px 6px; border-radius:6px; margin:2px 0; background:rgba(255,255,255,0.04); }
+.chatMessages .chatMsg .who{ color:var(--accent-2); margin-right:6px; font-weight:700; }
+
+/* Granny mode: enlarge rank/suit without changing card size */
+body.granny .card .rank{ font-size: 28px !important; left:8px; top:6px; }
+body.granny .card .suit{ font-size: 32px !important; left:10px; top:28px; }
+body.granny .card .pips{ font-size: 34px !important; right:8px; bottom:6px; }
+body.granny .card{ letter-spacing: 0.5px; }
+
+/* THEME PALETTE (set via [data-theme]) */
+:root, [data-theme="Default"]{
+  --felt:#0b3a2b; --felt2:#115a42; --accent:#06d6a0; --accent-2:#ffd166;
+}
+[data-theme="Dark"]{
+  --felt:#0b0e12; --felt2:#131a23; --accent:#5c6bc0; --accent-2:#90caf9;
+}
+[data-theme="Light"]{
+  --felt:#eaeaea; --felt2:#f7f7f7; --accent:#3949ab; --accent-2:#ff7043;
+  color-scheme: light;
+}
+[data-theme="Pink"]{
+  --felt:#541a39; --felt2:#7a2552; --accent:#ff5da2; --accent-2:#ffd1e8;
+}
+[data-theme="Blue"]{
+  --felt:#0b223a; --felt2:#103a5a; --accent:#4fc3f7; --accent-2:#a7ffeb;
+}
+/* Italy: green / white / red accents */
+[data-theme="Italy"]{
+  --felt:#0b3a2b; --felt2:#1e5d4a; --accent:#e53935; --accent-2:#43a047;
+}
+/* O Canada: red + white */
+[data-theme="O Canada"]{
+  --felt:#a60d1a; --felt2:#d81b2f; --accent:#ffffff; --accent-2:#ffe0e0;
+}
+
+
+/* === Theme refinements: Italy & O Canada multicolor === */
+:root {
+  --modal-bg: rgba(15,15,18,0.92);
+  --modal-text: #fff;
+}
+#buyPrompt, .modal-theme {
+  background: var(--modal-bg);
+  color: var(--modal-text);
+}
+button.primary, .chip-btn { background: linear-gradient(180deg, var(--accent), calc(var(--accent) + 0)); }
+button.secondary { background: linear-gradient(180deg, var(--accent-2), calc(var(--accent-2) + 0)); }
+[data-theme="Italy"]{
+  --felt:#1c3b2a;
+  --felt2:#0f261b;
+  --accent:#e53935;
+  --accent-2:#2e7d32;
+  --ring: rgba(255,255,255,0.7);
+  --modal-bg: linear-gradient(180deg, rgba(46,125,50,0.95), rgba(229,57,53,0.95));
+  --modal-text:#ffffff;
+}
+[data-theme="Italy"] .chatPane { border-image: linear-gradient(90deg,#2e7d32,#ffffff,#e53935) 1; border-width:1px; border-style:solid; }
+[data-theme="Italy"] .chip-btn { background: linear-gradient(90deg,#2e7d32 0%, #ffffff 50%, #e53935 100%); color:#111; text-shadow:none; }
+[data-theme="Italy"] .pile::after { border-color: rgba(255,255,255,.25); }
+
+[data-theme="O Canada"]{
+  --felt:#7a0e18;
+  --felt2:#a81828;
+  --accent:#ffffff;
+  --accent-2:#d32f2f;
+  --ring: rgba(255,255,255,0.75);
+  --modal-bg: linear-gradient(180deg, rgba(211,47,47,0.96), rgba(255,255,255,0.96));
+  --modal-text:#190a0a;
+}
+[data-theme="O Canada"] .chip-btn{ 
+  background: linear-gradient(90deg,#d32f2f 0%, #ffffff 50%, #d32f2f 100%);
+  color:#190a0a;
+}
+[data-theme="O Canada"] .pile::after{
+  border-color: rgba(255,255,255,.55);
+}
+.table-toolbar{ display:flex; justify-content:flex-start; align-items:center; margin: 8px 0 4px; }
+
+
+/* === Visibility: only show Granny in gameplay (#table not .hidden) === */
+#btnGrannyMode{ display:none; }
+#table:not(.hidden) #btnGrannyMode{ display:inline-flex; }
+
+/* === Modal theming override (ensure higher specificity) === */
+.modal .modalContent{ background: var(--modal-bg, var(--chip)); color: var(--modal-text, var(--ink)); }
+.modal .actions button{ color:#fff; } /* fallback text color on themed buttons */
+
+/* === Stronger theme presence on table ellipse === */
+#table.panel .table-grid::before{
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.45), rgba(0,0,0,0.1));
+}
+
+/* Italy & O Canada: table ellipse tint and chat border tricolor */
+[data-theme="Italy"] #table.panel .table-grid::before{
+  background: radial-gradient(ellipse at center, rgba(46,125,50,0.45), rgba(229,57,53,0.28));
+}
+[data-theme="O Canada"] #table.panel .table-grid::before{
+  background: radial-gradient(ellipse at center, rgba(211,47,47,0.5), rgba(255,255,255,0.25));
+}
+[data-theme="O Canada"] .chatPane { border-image: linear-gradient(90deg,#d32f2f,#ffffff,#d32f2f) 1; border-width:1px; border-style:solid; }
+
+
+/* === Buy Prompt Modal Adjustments === */
+.modal{ position:fixed; inset:0; background:transparent; display:flex; align-items:center; justify-content:center; z-index:50; }
+.modal.hidden{ display:none; }
+.modal .modalContent{ 
+  background: var(--modal-bg, #222); 
+  color: var(--modal-text, #fff); 
+  padding:16px 20px; border-radius:12px; 
+  border:2px solid var(--accent, #06d6a0); 
+  min-width:320px; box-shadow:0 6px 20px rgba(0,0,0,0.45);
+}
+.modal .actions{ display:flex; gap:12px; justify-content:flex-end; }
+.modal .actions button{ flex:1; font-weight:700; border-radius:8px; padding:8px 12px; }
+.modal .actions #btnAllowBuys{ background: var(--accent, #06d6a0); color:#fff; }
+.modal .actions #btnDenyBuys{ background: var(--accent-2, #ff6b6b); color:#fff; }
+
+
+/* === Buy Request Modal — brighten per theme and remove screen dim === */
+
+/* Remove dimming behind modal */
+body .modal{ background: transparent !important; }
+
+/* Base modal surface with strong edge and shadow for readability */
+.modal .modalContent{
+  background: var(--modal-bg, var(--chip)) !important;
+  color: var(--modal-text, var(--ink)) !important;
+  border-radius: 14px;
+  border: 2px solid rgba(0,0,0,.2);
+  box-shadow: 0 16px 48px rgba(0,0,0,.35), 0 0 0 2px rgba(255,255,255,.06) inset;
+}
+.modal .title{ font-weight:800; letter-spacing:.2px; margin-bottom:12px; }
+.modal .actions button{ font-weight:800; }
+
+/* Theme-specific modal palettes — lighter, high-contrast */
+:root,[data-theme="Default"]{
+  --modal-bg: #f1efe6;           /* light chip tone */
+  --modal-text: #121212;
+}
+[data-theme="Dark"]{
+  --modal-bg: #1f2a37;           /* deep slate */
+  --modal-text: #ffffff;
+}
+[data-theme="Light"]{
+  --modal-bg: #ffffff;
+  --modal-text: #1a1a1a;
+}
+[data-theme="Pink"]{
+  --modal-bg: #ffe3ef;           /* soft pink */
+  --modal-text: #2a0e1f;
+}
+[data-theme="Blue"]{
+  --modal-bg: #e6f1ff;           /* pale blue */
+  --modal-text: #0f2742;
+}
+
+/* Tricolor Italy — clear bands, readable text */
+[data-theme="Italy"]{
+  --modal-bg: linear-gradient(90deg, #2e7d32 0%, #ffffff 50%, #e53935 100%);
+  --modal-text: #111111;
+}
+/* Canada — red/white split */
+[data-theme="O Canada"]{
+  --modal-bg: linear-gradient(90deg, #d32f2f 0%, #ffffff 55%);
+  --modal-text: #111111;
+}
+
+/* Buttons inside modal pick up theme accents with guaranteed contrast */
+.modal .actions #btnAllowBuys{
+  background: var(--accent, #2e7d32);
+  color: #ffffff;
+  border: none;
+}
+.modal .actions #btnDenyBuys{
+  background: var(--accent-2, #d32f2f);
+  color: #ffffff;
+  border: none;
+}
+
+/* Provide outline focus for accessibility */
+.modal .actions button:focus-visible{
+  outline: 3px solid rgba(255,255,255,.9);
+  outline-offset: 2px;
+}
+
+
+/* ===== Chat window: fixed height + scrolling (prevent expansion) ===== */
+.chatMessages{
+  max-height: 260px !important;  /* adjust if you prefer taller/shorter */
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+  -webkit-overflow-scrolling: touch;
+}
+/* Long messages shouldn't blow up the layout */
+.chatMessages *{
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+
+/* ---- Voice Chat (Xbox Live–style) ---- */
+
+/* ---- Voice Chat (mic vs headphones icons) ---- */
+.voice-slot{ display:inline-flex; align-items:center; margin-right:6px; }
+.mic-btn, .mute-btn{
+  --vu: 0;
+  width: 28px; height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06);
+  position: relative;
+  cursor: pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+  transition: box-shadow .12s ease, background .12s ease, transform .06s;
+}
+.mic-btn:hover, .mute-btn:hover{ background: rgba(255,255,255,0.10); }
+.mic-btn:active, .mute-btn:active{ transform: translateY(1px); }
+
+.mic-btn::before, .mute-btn::before{
+  content:"";
+  display:block;
+  width: 14px; height: 14px;
+  background: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  opacity: 0.9;
+  transform: scale(calc(0.9 + var(--vu,0)*0.3));
+  transition: transform 60ms linear, opacity 120ms linear;
+}
+
+/* Microphone icon for self */
+.mic-btn::before{
+  mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%23000" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3m5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21H9v2h6v-2h-2v-3.08A7 7 0 0 0 19 11z"/></svg>');
+  -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%23000" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3m5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21H9v2h6v-2h-2v-3.08A7 7 0 0 0 19 11z"/></svg>');
+}
+
+/* Headphones icon for others */
+.mute-btn::before{
+  mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%23000" d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2v-8H5a7 7 0 0 1 14 0h-2v8h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>');
+  -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%23000" d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2v-8H5a7 7 0 0 1 14 0h-2v8h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>');
+}
+
+/* States */
+.mic-btn{ color:#1e90ff; }
+.mute-btn{ color:#1e90ff; }
+.mute-btn.is-muted{ color:#6a6a6a; }
+.mic-btn:not(.is-on){ color:#6a6a6a; }
+
+/* Speaking glow */
+.mic-btn.is-on.is-speaking, .mute-btn.is-speaking{
+  box-shadow: 0 0 8px rgba(30,144,255,0.85), 0 0 16px rgba(30,144,255,0.55), inset 0 0 0 calc(2px + (var(--vu)*2px)) rgba(30,144,255,0.35);
+}
+
+.mic-btn:focus-visible, .mute-btn:focus-visible{ outline:2px solid #1e90ff; outline-offset:2px; }
+
+
+
+
+/* === Responsive table layout improvements === */
+.table-grid{
+  display:grid;
+  grid-template-columns: 1fr 1.6fr 1.1fr;
+  grid-template-areas:
+    "chat stacks others"
+    "chat melds  others"
+    "chat hand   others";
+  gap: 12px;
+}
+.chatPane{ grid-area: chat; }
+.centerStacks{ grid-area: stacks; }
+.melds{ grid-area: melds; }
+.handArea{ grid-area: hand; }
+.otherPlayers{ grid-area: others; }
+
+/* Expand melds horizontally across center/right columns; make them auto-wrap */
+.melds{
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: none; /* remove previous cap */
+  align-items: start;
+}
+
+/* Each meld box */
+.meld{
+  background: rgba(0,0,0,0.22);
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+/* Title row inside meld */
+.meld .meldTitle{
+  font-size: 12px;
+  opacity: 0.85;
+  margin-bottom: 4px;
+}
+
+/* Keep center stacks compact and centered */
+.centerStacks{
+  display:grid;
+  grid-template-rows: auto auto;
+  justify-content:center;
+  align-items:start;
+  gap: 8px;
+}
+
+/* Other players panel: tighter cards + flexible layout */
+.otherPlayers{
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.otherPlayers .seat .cards{ opacity: 0.85; font-size: 12px; }
+
+/* Make tiny table cards slightly smaller for dense layouts */
+.card.tiny{ width: 90px; height: 124px; }
+
+
+/* === Mobile layout (≤ 820px) === */
+@media (max-width: 820px){
+  .table-grid{
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "stacks"
+      "melds"
+      "hand"
+      "others"
+      "chat";
+    gap: 10px;
+  }
+
+  /* Reduce visual load */
+  .topbar h1{ font-size: 16px; }
+  .chatPane{ max-height: 240px; overflow:auto; }
+  .chatPane h3{ font-size: 14px; }
+
+  /* Make cards more compact */
+  .card{ width: 96px; height: 128px; }
+  .card.tiny{ width: 76px; height: 104px; }
+  .hand{ gap: 4px; }
+  #yourHand{ padding-bottom: 4px; }
+  .actions{ display:grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  /* Other players turns into a horizontal belt */
+  .otherPlayers{
+    display:flex;
+    gap: 8px;
+    overflow-x:auto;
+    padding-bottom: 6px;
+  }
+  .otherPlayers .seat{
+    min-width: 220px;
+    flex: 0 0 auto;
+  }
+
+  /* Keep the piles centered, allow upcard to sit tighter */
+  .centerStacks .pile{ width: 96px; height: 136px; }
+  #upcard{ margin-top: -72px; }
+
+  /* Slightly smaller text in meld titles */
+  .meld .meldTitle{ font-size: 11px; }
+
+  /* Stick the hand header for better context while scrolling */
+  .youbar{
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: rgba(0,0,0,0.35);
+    backdrop-filter: blur(4px);
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+}
+
+/* === LOBBY LAYOUT (Chat bottom-left, no extra page height) === */
+#lobby .lobby-content{
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "chat players"
+    "chat controls";
+  gap: 12px;
+  align-content: stretch;
+}
+#lobby .lobby-content, #lobby .lobby-content > *{ min-height: 0; }
+#lobby #chatLobby{ grid-area: chat; align-self: end; }
+#lobby .players{ grid-area: players; overflow:auto; }
+#lobby .hostControls{ grid-area: controls; overflow:auto; }
+#lobby #chatLobby.chatPane{ display:flex; flex-direction: column; }
+#lobby #chatLobbyMessages{ flex: 1 1 auto; overflow:auto; }
+#lobby #chatLobby .chatInputRow{ flex: 0 0 auto; }
+
+@media (max-width: 820px){
+  #lobby .lobby-content{
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "players"
+      "controls"
+      "chat";
+    height: calc(100vh - 120px);
+  }
+  #lobby #chatLobby{ align-self: stretch; }
+  #lobby #chatLobbyMessages{ max-height: 35vh; overflow:auto; }
+}
+/* Mic in chat row alignment */
+.chatInputRow .mic-btn{ align-self:center; }
+
+#voice-unlock-overlay{backdrop-filter: blur(2px);}</style>
+<script>
+(function(){
+  function load(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+  // try same-origin first (works when served by your Node server)
+  load('/socket.io/socket.io.js').catch(function(){
+    // fallback to CDN (v4)
+    return load('https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js');
+  }).then(function(){
+    window.__socketio_ready__ = true;
+    if (window.__on_socketio_ready__) window.__on_socketio_ready__();
+  });
+})();
+</script>
+
+<script>
+// --- Configurable ---
+// Set remote signaling base via URL param ?signal=https://your-server or store with localStorage.setItem('signal_base', 'https://your-server')
+window.SIGNAL_BASE = (new URLSearchParams(location.search).get('signal')) || localStorage.getItem('signal_base') || location.origin;
+window.SIGNAL_OPTS = { path: '/socket.io' };
+
+// voice.js fetch('/voice-config') -> fetch(SIGNAL_BASE + '/voice-config')
+(function(){
+  const origFetch = window.fetch;
+  window.fetch = function(resource, init){
+    try{
+      if (typeof resource === 'string' && resource === '/voice-config'){
+        resource = (window.SIGNAL_BASE.replace(/\/$/,'') + '/voice-config');
+      }
+    }catch(e){}
+    return origFetch.call(this, resource, init);
+  };
+})();
+</script>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+<h1>Shanghai Rummy — Online</h1>
+<div class="right">
+<button id="btnCreate">Host New Room</button>
+<input id="joinCode" maxlength="5" placeholder="Room code"/>
+<input id="joinName" placeholder="Your name"/>
+<button id="btnJoin">Join</button>
+</div>
+</header>
+<!-- Lobby -->
+<div class="panel hidden" id="lobby">
+<h2>Lobby — Room <span id="roomCode"></span></h2>
+<div class="lobby-content">
+<div class="chatPane" id="chatLobby">
+<h3>Lobby Chat</h3>
+<div class="chatMessages" id="chatLobbyMessages"></div>
+<div class="chatInputRow">
+<input id="chatLobbyInput" placeholder="Type and press Enter..."/>
+</div>
+</div>
+<div class="players">
+<h3>Players</h3>
+<ul id="playerList"></ul>
+</div>
+<div class="settings">
+<h3>Host Settings</h3>
+<div class="hostControls grid2">
+<label>Preset
+              <select id="hostPreset">
+<option value="Wikipedia-10">Shanghai (Wikipedia — 10 hands)</option>
+<option selected="" value="Pagat-7">Shanghai (Pagat — 7 hands)</option>
+</select>
+</label>
+<label>2–9 value
+              <select id="score29">
+<option selected="" value="face">Face value</option>
+<option value="5">5 each</option>
+<option value="10">10 each</option>
+</select>
+</label>
+<label>10/J/Q/K
+              <input id="score10" max="100" min="0" type="number" value="10"/>
+</label>
+<label>Ace
+              <input id="scoreA" max="200" min="0" type="number" value="15"/>
+</label>
+<label>Joker
+              <input id="scoreJ" max="500" min="0" type="number" value="25"/>
+</label>
+</div>
+<button class="primary" id="btnStart">Start Hand</button>
+</div>
+</div>
+</div>
+<!-- Table -->
+<div class="panel hidden" id="table">
+<div class="table-toolbar">
+<div class="ui-extras">
+<button aria-pressed="false" class="chip-btn" id="btnGrannyMode" title="Granny Mode — enlarge numbers/suits on cards">
+<span aria-hidden="true" class="granny-ico">
+<svg height="22" role="img" viewbox="0 0 64 64" width="22">
+<circle cx="32" cy="20" fill="currentColor" opacity="0.15" r="8"></circle>
+<circle cx="22" cy="36" fill="none" r="10" stroke="currentColor" stroke-width="4"></circle>
+<circle cx="42" cy="36" fill="none" r="10" stroke="currentColor" stroke-width="4"></circle>
+<path d="M12 36 H52" stroke="currentColor" stroke-linecap="round" stroke-width="4"></path>
+<path d="M24 16c6-6 10-6 16 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4"></path>
+</svg>
+</span>
+<span class="label">Granny Mode</span>
+</button>
+</div>
+</div>
+<div class="table-grid">
+<div class="chatPane" id="chatTable">
+<h3>Table Chat — Room <span id="roomCodeTable"></span> — Contract: <span id="contractText"></span> <span id="roundContract"></span></h3>
+<div class="chatMessages" id="chatTableMessages"></div>
+<div class="chatInputRow">
+<input id="chatTableInput" placeholder="Type and press Enter..."/>
+</div>
+</div>
+<div class="otherPlayers" id="otherPlayers"></div>
+<div class="centerStacks">
+<div class="stack">
+<div class="pile" id="stock">Deck<br/><small id="stockCount"></small></div>
+</div>
+<div class="stack">
+<div class="pile" id="discard">Discard<br/><small id="discardCount"></small></div>
+<div class="card tiny" id="upcard"></div>
+<button class="buyBtn" disabled="" id="btnBuy">Request Buy</button>
+</div>
+<div class="melds" id="meldsArea"></div>
+</div>
+<div class="handArea">
+<div class="youbar">
+<div>Your hand — <span id="youName"></span> — Buys used: <span id="buysUsed"></span></div>
+<div>Turn: <span id="turnName"></span> | Round: <span id="roundIdx"></span></div>
+</div>
+<div class="hand" id="yourHand"></div>
+<div class="actions">
+<button id="btnDrawStock">Draw Deck</button>
+<button id="btnDrawDiscard">Take Upcard</button>
+<button disabled="" id="btnDiscard">Discard Selected</button>
+<button disabled="" id="btnSwapJoker">Swap Joker (pre-draw: runs &amp; sets)</button>
+<button id="btnSortValue" title="Resort your hand by point value (low → high)">Sort Hand (value ↑)</button>
+</div>
+<div class="meldBuilder">
+<h3>Initial Meld Builder</h3>
+<div class="row">
+<button id="btnAddSet">Add Selected as Set</button>
+<button id="btnAddRun">Add Selected as Run</button>
+<button id="btnClearDraft">Clear Draft</button>
+<button class="primary" id="btnLaydownAll">Lay Down All</button>
+</div>
+<div class="draft" id="draftArea"></div>
+</div>
+<div class="layoffBar">
+<h3>Lay Off (after you’re down)</h3>
+<div>Select a meld above, then one card in your hand, then click:</div>
+<button id="btnLayoff">Lay Off On Selected Meld</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Between Hands / Finished -->
+<div class="panel hidden" id="between">
+<h2>Hand complete</h2>
+<div id="scores"></div>
+<button id="btnNextHand">Deal Next Hand</button>
+</div>
+<div class="panel hidden" id="finished">
+<h2>Game finished</h2>
+<div id="scoresFinal"></div>
+<button onclick="location.reload()">New Game</button>
+</div>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+
+<!-- Joker Swap gating fix -->
+<script>
+(function () {
+  const BUTTON_ID = "btnSwapJoker";
+  const SEL_MELD_CLASS = "meld--selected";
+  const SEL_CARD_CLASS = "card--selected";
+  let cache = { state: null, selectedMeldId: null, selectedCardId: null };
+  function $all(sel) { return Array.from(document.querySelectorAll(sel)); }
+  function getBtn() { return document.getElementById(BUTTON_ID); }
+  function isMyTurn(s) { return s && s.currentTurnPlayerId === s.you?.id; }
+  function hasDrawn(s) { return !!s?.turnFlags?.hasDrawn; }
+  function meldById(s,id){ return s?.tableMelds?.find(m=>m.id===id)||null; }
+  function handCardById(s,id){ return s?.you?.hand?.find(c=>c.id===id)||null; }
+  function meldHasJoker(m){ return m?.cards?.some(c=>c.isJoker); }
+  function canReplace(meld, card){
+    if(!meld||!card||!meldHasJoker(meld)) return false;
+    if(meld.type==="set"){
+      const nat = meld.cards.find(c=>!c.isJoker);
+      return !!(nat && card.rank===nat.rank);
+    }
+    if(meld.type==="run"){
+      const nat = meld.cards.find(c=>!c.isJoker);
+      if(!nat || card.suit!==nat.suit) return false;
+      const seq = meld.cards.map(c=>c.isJoker?null:c.rankValue);
+      const cv = card.rankValue;
+      for(let i=0;i<seq.length;i++){
+        if(seq[i]===null){
+          const left = (i>0)?seq[i-1]:null;
+          const right= (i<seq.length-1)?seq[i+1]:null;
+          if((left!=null && cv===left+1) || (right!=null && cv===right-1)) return true;
+        }
+      }
+      return false;
+    }
+    return false;
+  }
+  function compute(){
+    const btn = getBtn(); if(!btn) return;
+    let s = cache.state; let en=false;
+    if(isMyTurn(s) && !hasDrawn(s)){
+      const m = meldById(s, cache.selectedMeldId);
+      const c = handCardById(s, cache.selectedCardId);
+      if(m && meldHasJoker(m)){
+        if(c && canReplace(m,c)) en=true;
+        else if(!c){
+          en = (s.you?.hand||[]).some(h=>canReplace(m,h));
+        }
+      }
+    }
+    btn.disabled = !en;
+    btn.classList.toggle("is-disabled", !en);
+  }
+  document.addEventListener("click", ev=>{
+    const meldEl = ev.target.closest?.(".meld[data-meld-id]");
+    if(meldEl){
+      const id = meldEl.getAttribute("data-meld-id");
+      const already = cache.selectedMeldId===id;
+      $all(".meld."+SEL_MELD_CLASS).forEach(n=>n.classList.remove(SEL_MELD_CLASS));
+      cache.selectedMeldId = already ? null : id;
+      if(!already) meldEl.classList.add(SEL_MELD_CLASS);
+      compute();
+    }
+    const cardEl = ev.target.closest?.(".hand-card[data-card-id]");
+    if(cardEl){
+      const id = cardEl.getAttribute("data-card-id");
+      const already = cache.selectedCardId===id;
+      $all(".hand-card."+SEL_CARD_CLASS).forEach(n=>n.classList.remove(SEL_CARD_CLASS));
+      cache.selectedCardId = already ? null : id;
+      if(!already) cardEl.classList.add(SEL_CARD_CLASS);
+      compute();
+    }
+  });
+  window.addEventListener("gameStateUpdated", ev=>{
+    cache.state = ev.detail?.state || ev.detail || ev;
+    if(hasDrawn(cache.state)){ cache.selectedMeldId=null; cache.selectedCardId=null; }
+    compute();
+  });
+  const btn = getBtn(); if(btn){ btn.disabled = true; btn.classList.add("is-disabled"); }
+})();
+</script>
+<div id="voice-audio-container" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;"></div>
+
+
+<script>
+(function start(){
+  if (!window.__socketio_ready__) return setTimeout(start, 20);
+  
+
+/* __SR_SORT_HELPERS_FINALED__ */
+(function(){try{
+  if (!window.__sr_sort_helpers_finaled__){ 
+    window.__sr_sort_helpers_finaled__ = true;
+    window.handOrder = window.handOrder || [];
+    window.sortMode  = window.sortMode  || 'natural';
+    if (typeof window.reconcileHandOrder !== 'function'){
+      window.reconcileHandOrder = function(){ try{ 
+        const ids = (window.state && window.state.you && Array.isArray(window.state.you.hand) ? window.state.you.hand : []).map(c=>c.id);
+        window.handOrder = window.handOrder.filter(id => ids.includes(id));
+        for (const id of ids){ if (!window.handOrder.includes(id)) window.handOrder.push(id); }
+      }catch(e){} };
+    }
+    if (typeof window.syncHandOrderFromDOM !== 'function'){
+      window.syncHandOrderFromDOM = function(){ try{
+        var nodes = document.querySelectorAll('#yourHand .card[data-card-id]');
+        var ids = Array.prototype.map.call(nodes, function(n){ return n.getAttribute('data-card-id'); });
+        if (ids && ids.length) window.handOrder = ids.slice();
+      }catch(e){} };
+    }
+  }
+}catch(e){}})();
+function renderContractText(snap){
+  try{
+    const el = document.getElementById('contractText') || document.querySelector('[data-contract]');
+    if (!el || !snap) return;
+    const rounds = snap?.preset?.rounds;
+    const idx = snap?.roundIndex ?? 0;
+    const rd = Array.isArray(rounds) ? rounds[idx] : null;
+    let label = '';
+
+    const plural = (n, one, many) => (n===1 ? one : many);
+    const fmt = (sets, runs) => {
+      const parts = [];
+      if (sets>0) parts.push(sets + ' ' + plural(sets,'Set','Sets'));
+      if (runs>0) parts.push(runs + ' ' + plural(runs,'Run','Runs'));
+      return parts.join(' + ');
+    };
+
+    if (rd){
+      if (typeof rd.sets === 'number' || typeof rd.runs === 'number'){
+        const sets = rd.sets|0, runs = rd.runs|0;
+        label = fmt(sets, runs);
+      } else if (Array.isArray(rd.parts) || Array.isArray(rd.requirements)){
+        const arr = rd.parts || rd.requirements;
+        let sets=0, runs=0;
+        for (const p of arr){
+          const t = (p.type || p.kind || p.name || '').toLowerCase();
+          if (t.includes('set')) sets++; else if (t.includes('run') || t.includes('straight')) runs++;
+        }
+        label = fmt(sets, runs);
+      } else if (rd.label || rd.title || rd.name){
+        label = rd.label || rd.title || rd.name;
+      }
+    }
+    // fallback if still blank: try contract object on snapshot
+    if (!label && snap.round && (snap.round.sets || snap.round.runs)){
+      label = fmt(snap.round.sets|0, snap.round.runs|0);
+    }
+    el.textContent = label || '';
+  }catch(e){}
+}
+document.addEventListener('DOMContentLoaded', ()=>{ try{ const b=document.getElementById('btnBuy'); if(b) b.disabled=true; }catch(e){} });
+/* DOM helper: resilient $ to avoid null.onclick errors on screens where elements aren't present yet */
+
+// Keep room code visible everywhere (lobby + gameplay)
+function setRoomCodeDisplays(code){
+  try{
+    if (code == null) return;
+    const el1 = $('#roomCode'); const el2 = $('#roomCodeTable');
+    if (el1) el1.textContent = code;
+    if (el2) el2.textContent = code;
+    try { localStorage.setItem('roomCodeLast', String(code)); } catch(e){}
+  }catch(e){}
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  try{ const saved = localStorage.getItem('roomCodeLast'); if(saved) setRoomCodeDisplays(saved); }catch(e){}
+});
+function formatContract(contract){
+  try{
+    if (!contract) return '';
+    if (Array.isArray(contract.components) && contract.components.length){
+      const parts = [];
+      for (const c of contract.components){
+        if (c.type==='run'){
+          const cnt=c.count||1, len=c.len||4; parts.push(`${cnt}× Run${cnt>1?'s':''} (${len})`);
+        } else if (c.type==='set'){
+          const cnt=c.count||1, size=c.size||3; parts.push(`${cnt}× Set${cnt>1?'s':''} (${size})`);
+        }
+      }
+      return parts.join(' + ');
+    } else {
+      const r = contract.runs|0, s = contract.sets|0, seg=[];
+      if (r) seg.push(`${r} Run${r>1?'s':''}`);
+      if (s) seg.push(`${s} Set${s>1?'s':''}`);
+      return seg.join(' + ');
+    }
+  }catch(e){ return ''; }
+}
+
+// Buy button force-enable flag (set by buy:open/close events)
+window.__buyOpenForced = false;
+window.$ = function(sel){
+  var el = document.querySelector(sel);
+  if (el) return el;
+  // return a harmless stub to absorb calls
+  var stubCls = { add:function(){}, remove:function(){}, toggle:function(){}, contains:function(){return false;} };
+  return {
+    set onclick(fn) {}, set onchange(fn) {},
+    addEventListener: function(){}, removeEventListener: function(){},
+    classList: stubCls, style: {},
+    get value(){ return ''; }, set value(v) {},
+    get textContent(){ return ''; }, set textContent(v) {},
+    get innerHTML(){ return ''; }, set innerHTML(v) {}
+  };
+};
+/* Shanghai Rummy Online - COMPLETE client.js */
+window.sortMode = window.sortMode || 'natural';
+
+// --- Chat helpers ---
+function pushChat(el, msg){
+  const line = document.createElement('div');
+  line.className = 'chatMsg';
+  const when = new Date(msg.ts||Date.now()).toLocaleTimeString();
+  line.innerHTML = `<span class="who">[${when}] ${msg.name}:</span> ${escapeHtml(msg.text)}`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;" }[m])); }
+function bindChatInput(inputEl){
+  inputEl.addEventListener('keydown', (e)=>{
+    if (e.key==='Enter'){
+      const t = inputEl.value.trim();
+      if (t){ socket.emit('chat:send', {code: roomCode, text: t}); inputEl.value=''; }
+    }
+  });
+}
+
+
+/* === UI THEME + GRANNY MODE === */
+(function(){
+  const THEMES = ["Default","Dark","Light","Pink","Blue","Italy","O Canada"];
+  function applyTheme(name){
+    const theme = THEMES.find(t => t.toLowerCase() === String(name||"").toLowerCase()) || "Default";
+    document.documentElement.setAttribute("data-theme", theme);
+    try{ localStorage.setItem("sr_theme", theme); }catch{}
+    if (typeof toast === 'function') toast(`Theme: ${theme}`);
+  }
+  function applyGranny(on){
+    document.body.classList.toggle('granny', !!on);
+    const btn = document.getElementById('btnGrannyMode');
+    if (btn){ btn.setAttribute('aria-pressed', (!!on).toString()); }
+    try{ localStorage.setItem("sr_granny", (!!on).toString()); }catch{}
+  }
+  try{
+    const savedT = localStorage.getItem("sr_theme"); if (savedT) applyTheme(savedT);
+    const savedG = localStorage.getItem("sr_granny"); if (savedG) applyGranny(savedG === "true");
+  }catch{}
+  const gbtn = document.getElementById('btnGrannyMode');
+  if (gbtn && !gbtn._bound){
+    gbtn._bound = true;
+    gbtn.addEventListener('click', ()=>{
+      const on = !document.body.classList.contains('granny');
+      applyGranny(on);
+    });
+  }
+  const helpText = "Color themes: /c Default, /c Dark, /c Light, /c Pink, /c Blue, /c Italy, /c O Canada";
+  function localChatFrom(inputEl, text){
+    const lobby = document.getElementById('chatLobbyMessages');
+    const table = document.getElementById('chatTableMessages');
+    const isLobby = inputEl && document.getElementById('chatLobbyInput') === inputEl;
+    const box = (isLobby && lobby) ? lobby : table;
+    if (!box) return;
+    const line = document.createElement('div');
+    line.className = 'chatMsg';
+    const when = new Date().toLocaleTimeString();
+    line.innerHTML = `<span class="who">[${when}] System:</span> ${text}`;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+  const oldBind = bindChatInput;
+  bindChatInput = function(inputEl){
+    oldBind(inputEl);
+    inputEl.addEventListener('keydown', (e)=>{
+      if (e.key==='Enter'){
+        const t = (inputEl.value||"").trim();
+        if (t.startsWith('/c')){
+          e.stopPropagation();
+          e.preventDefault();
+          const arg = t.slice(2).trim();
+          if (!arg || arg.toLowerCase()==='help'){
+            localChatFrom(inputEl, helpText);
+          } else {
+            applyTheme(arg);
+            localChatFrom(inputEl, `Theme set to: ${arg}`);
+          }
+          inputEl.value = '';
+        }
+      }
+    }, {capture:true});
+  };
+})();
+
+
+
+
+const socket = io(window.SIGNAL_BASE || undefined, window.SIGNAL_OPTS || {});
+let state = null;
+let roomCode = null;
+let isHost = false;
+let yourPersistId = localStorage.getItem('sr_persist') || null;
+let selectedIds = new Set();
+let selectedMeldIndex = null;
+
+/* ---- Manual hand sort state (drag-to-swap) ---- */
+window.handOrder = window.handOrder || [];
+window.sortMode = window.sortMode || 'natural';
+function reconcileHandOrder(){
+  try{
+    const ids = (state?.you?.hand||[]).map(c=>c.id);
+    window.handOrder = window.handOrder.filter(id => ids.includes(id));
+    for (const id of ids){ if (!window.handOrder.includes(id)) window.handOrder.push(id); }
+  }catch(e){}
+}
+
+
+// Initial meld draft (multiple melds before first laydown)
+let draftMelds = []; // array of {type:'set'|'run', cardIds:[]}
+const $$ = (q)=>document.querySelectorAll(q);
+function show(q){ $(q).classList.remove('hidden'); }
+function hide(q){ $(q).classList.add('hidden'); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),1800); }
+
+/* ---------- UI Binds ---------- */
+$('#btnCreate').onclick = () => {
+  const raw = ($('#joinName').value||'').trim();
+  if (!raw){ toast('Please enter your name before hosting.'); return; }
+  const name = raw;
+  socket.emit('host:create', {name, options:{}});
+};
+$('#btnJoin').onclick = () => {
+  const code = ($('#joinCode').value||'').trim().toUpperCase();
+  const name = $('#joinName').value || 'Player';
+  socket.emit('room:join', {code, name, persistId: yourPersistId});
+};
+$('#btnStart').onclick = () => socket.emit('lobby:start', {code: roomCode});
+$('#hostPreset').onchange = () => { if (isHost) socket.emit('settings:update', {code: roomCode, options:{presetKey: $('#hostPreset').value}}); };
+$('#score29').onchange = () => { if (isHost) socket.emit('settings:update', {code: roomCode, scoring:{twoToNine: $('#score29').value==='face'?'face':parseInt($('#score29').value,10)}}); };
+$('#score10').onchange = () => { if (isHost) socket.emit('settings:update', {code: roomCode, scoring:{tenFace: parseInt($('#score10').value,10)}}); };
+$('#scoreA').onchange = () => { if (isHost) socket.emit('settings:update', {code: roomCode, scoring:{ace: parseInt($('#scoreA').value,10)}}); };
+$('#scoreJ').onchange = () => { if (isHost) socket.emit('settings:update', {code: roomCode, scoring:{joker: parseInt($('#scoreJ').value,10)}}); };
+
+$('#btnDrawStock').onclick = ()=> socket.emit('turn:draw', {code: roomCode, from:'stock'});
+$('#btnDrawDiscard').onclick = ()=> socket.emit('turn:draw', {code: roomCode, from:'discard'});
+$('#btnDiscard').onclick = ()=> {
+  const arr = Array.from(selectedIds);
+  if (arr.length !== 1) return toast('Select exactly one card to discard');
+  socket.emit('turn:discard', {code: roomCode, cardId: arr[0]});
+  selectedIds.clear(); renderHand(); updateActions();
+};
+$('#btnGoOut').onclick = ()=> socket.emit('turn:goout', {code: roomCode});
+$('#btnSortValue').onclick = ()=>{ window.sortMode='value'; renderHand(); if (window.toast) toast('Sorted hand by point value'); };
+$('#btnSwapJoker').onclick = ()=> {
+  if (selectedMeldIndex==null) return toast('Select a meld with a joker');
+  const ids = Array.from(selectedIds);
+  if (ids.length!==1) return toast('Select exactly one replacement card in your hand');
+  try{
+    const meld = state.melds && state.melds[selectedMeldIndex];
+    if (!meld || !Array.isArray(meld.cards) || !meld.cards.some(c=>c.r==='JOKER')){
+      return toast('Selected meld has no joker');
+    }
+  }catch(e){}
+  socket.emit('joker:swap', {code: roomCode, targetIndex:selectedMeldIndex, cardId:ids[0]});
+  // Reset selection so the button turns back off immediately
+  try{ selectedIds.clear(); selectedMeldIndex = null; renderHand(); renderTable(); try{ if(window.voice) window.voice.onRoomUpdate(state);}catch(e){} updateActions(); }catch(e){}
+};
+
+// Initial meld builder
+$('#btnAddSet').onclick = ()=> addToDraft('set');
+$('#btnAddRun').onclick = ()=> addToDraft('run');
+$('#btnClearDraft').onclick = ()=> { draftMelds=[]; renderDraft(); };
+$('#btnLaydownAll').onclick = ()=> {
+  if (draftMelds.length===0) return toast('Add at least one meld to the draft');
+  socket.emit('meld:initial', {code: roomCode, melds: draftMelds});
+  draftMelds=[]; renderDraft();
+};
+$('#btnLayoff').onclick = ()=> {
+  if (selectedMeldIndex==null) return toast('Select a meld on the table');
+  const ids = Array.from(selectedIds);
+  if (ids.length !== 1) return toast('Select one card to lay off');
+  socket.emit('meld:layoff', {code: roomCode, targetIndex:selectedMeldIndex, cardId:ids[0]});
+  selectedIds.clear(); renderHand(); updateActions();
+};
+
+$('#btnBuy').onclick = ()=> socket.emit('buy:request', {code: roomCode});
+$('#btnNextHand').onclick = ()=> socket.emit('lobby:start', {code: roomCode});
+
+/* ---------- Socket Events ---------- */
+socket.on('host:created', ({code, youPersistId})=>{
+  roomCode = code; isHost=true;
+  localStorage.setItem('sr_persist', youPersistId);
+  yourPersistId = youPersistId;
+  $('#roomCode').textContent = code;
+  hide('#table'); hide('#between'); hide('#finished'); show('#lobby');
+  try{ const hp = $('#hostPreset'); const ps = $('#presetSelect'); if (hp && ps) hp.value = ps.value; }catch(e){}
+});
+
+socket.on('room:joined', ({persistId})=>{
+  localStorage.setItem('sr_persist', persistId);
+  yourPersistId = persistId;
+});
+
+socket.on('room:update', (snap)=>{
+   try{ renderContractText(snap); }catch(e){};state = snap; roomCode = snap.code; try{ setRoomCodeDisplays(snap.code);}catch(e){}; /* BUY PROMPT AUTOSHOW */
+  try{
+    const amTurn = snap.players?.[snap.turn]?.id === snap.you?.id || snap.players?.[snap.turn]?.id === state?.you?.id;
+    const pb = snap.pendingBuy;
+    if (amTurn && pb && pb.decisionOpen && pb.allow !== true){ const el = document.getElementById('buyPrompt'); if (el){ el.classList.remove('hidden'); const a=document.getElementById('btnAllowBuys'); const d=document.getElementById('btnDenyBuys'); if (a) a.onclick=()=>{ socket.emit('buy:decision', {code: roomCode, allow:true}); el.classList.add('hidden'); }; if (d) d.onclick=()=>{ socket.emit('buy:decision', {code: roomCode, allow:false}); el.classList.add('hidden'); }; } }
+  }catch(e){}
+
+  /* BUY UI STATE */
+
+  /* DRAW BUTTON RESET WHEN NO BUY DECISION IS OPEN (safety) */
+  try{
+    const myTurnX = snap && snap.players && snap.players[snap.turn] && snap.you && (snap.players[snap.turn].id === snap.you.id);
+    const pbX = snap && snap.pendingBuy;
+    if (myTurnX && !snap.turnHasDrawn && (!pbX || !pbX.decisionOpen)){
+      if (!snap.forceDrawDiscard){
+        const bd = document.getElementById('btnDrawDiscard');
+        if (bd) bd.disabled = !(snap.topDiscard);
+      }
+      const bs = document.getElementById('btnDrawStock');
+      if (bs) bs.disabled = !!snap.forceDrawDiscard;
+    }
+  }catch(e){};
+
+  try{
+    const btnBuy = document.getElementById('btnBuy');
+    if (btnBuy){
+      const myTurn = snap.players?.[snap.turn]?.id === snap.you?.id;
+      const discardAvail = (snap.discardPile||[]).length>0;
+      const limit = (snap.preset?.rules?.mayIBuysPerHand!=null) ? snap.preset.rules.mayIBuysPerHand : (snap.presetKey==='Wikipedia-10' ? (snap.roundIndex>=8?4:3) : 3);
+      const pb = snap.pendingBuy; const eligible = ((!myTurn && discardAvail && pb && pb.decisionOpen && (pb.allow===true) && ((state.you?.hand?.length||0)>0) && (!state.you?.hasMelded || snap.preset?.rules?.mayIAllowedAfterDown===true) && (snap.you?.buysUsed||0) < limit) && snap.state==='playing');
+      if (window.__buyOpenForced){
+        btnBuy.disabled = false; btnBuy.classList.remove('is-disabled');
+      } else {
+        btnBuy.disabled = !eligible;
+        if (eligible) btnBuy.classList.remove('is-disabled'); else btnBuy.classList.add('is-disabled');
+      }
+    }
+  }catch(e){}
+
+  /* TOPBAR TOGGLE IN-GAME */
+  try{
+    const barRight = document.querySelector('.topbar .right');
+    if (barRight){ if (snap.state==='playing') barRight.classList.add('hidden'); else barRight.classList.remove('hidden'); }
+  }catch(e){}
+
+  state = snap;
+  roomCode = snap.code;
+  const me = snap.you;
+  const youRow = snap.players.find(p=>p.persistId===me.persistId);
+  isHost = (snap.hostId && snap.hostId === youRow?.id);
+
+  // Chat history refresh
+  const lBox = document.getElementById('chatLobbyMessages'); if (lBox){ lBox// preserve lobby chat; don't clear; only append unseen messages
+/* kept */ const inp=document.getElementById('chatLobbyInput'); if (inp && !inp._bound){ bindChatInput(inp); inp._bound=true; } }
+  const tBox = document.getElementById('chatTableMessages'); if (tBox){ tBox// preserve table chat; don't clear; only append unseen messages
+/* kept */ const inp2=document.getElementById('chatTableInput'); if (inp2 && !inp2._bound){ bindChatInput(inp2); inp2._bound=true; } }
+
+  if (snap.state==='lobby'){
+/* LOBBY SETTINGS SYNC */
+try{
+  const hostOnly = !isHost;
+  const presetSel = document.getElementById('hostPreset');
+  if (presetSel && snap.presetKey){ presetSel.value = snap.presetKey; presetSel.disabled = hostOnly; }
+  const s29 = document.getElementById('score29');
+  if (s29 && snap.scoring){ const v = snap.scoring.twoToNine; s29.value = (v==='face')?'face':String(v); s29.disabled = hostOnly; }
+  const s10 = document.getElementById('score10');
+  if (s10 && snap.scoring){ s10.value = snap.scoring.tenFace; s10.disabled = hostOnly; }
+  const sA = document.getElementById('scoreA');
+  if (sA && snap.scoring){ sA.value = snap.scoring.ace; sA.disabled = hostOnly; }
+  const sJ = document.getElementById('scoreJ');
+  if (sJ && snap.scoring){ sJ.value = snap.scoring.joker; sJ.disabled = hostOnly; }
+}catch(e){ /* no-op */ }
+
+    hide('#table'); hide('#between'); hide('#finished'); show('#lobby');
+    $('#roomCode').textContent = snap.code;
+    const ul = $('#playerList'); ul.innerHTML='';
+    snap.players.forEach(p=>{
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="name">${p.name}${p.connected?'':' (disc.)'}</span><span>score: ${p.score}</span>`;
+      ul.appendChild(li);
+    });
+    $('#hostPreset').disabled = !isHost;
+    $('#btnStart').disabled = !isHost;
+  } else if (snap.state==='playing'){
+    hide('#lobby'); hide('#between'); hide('#finished'); show('#table');
+    renderTable(); try{ if(window.voice) window.voice.onRoomUpdate(state);}catch(e){}
+  } else if (snap.state==='betweenHands'){
+    hide('#lobby'); hide('#table'); hide('#finished'); show('#between');
+    renderScores('#scores', snap.players);
+  } else if (snap.state==='finished'){
+    hide('#lobby'); hide('#table'); hide('#between'); show('#finished');
+    renderScores('#scoresFinal', snap.players);
+  }
+});
+
+socket.on('errorMsg', (m)=>toast(m));
+socket.on('toast', (m)=>toast(m));
+
+let buyTimer = null;
+socket.on('buy:open', ({deadline})=>{
+  /* prevent current player */
+  try{ if(state && state.turnPlayer && state.you && state.turnPlayer.id === state.you.id){ return; } }catch(e){}
+  window.__buyOpenForced = true;
+  const btn = $('#btnBuy');
+  if (btn){ btn.disabled = false; btn.classList.remove('is-disabled'); }
+});
+socket.on('buy:close', ()=>{
+  window.__buyOpenForced = false;
+  const btn = $('#btnBuy');
+  if (btn){ btn.disabled = true; btn.classList.add('is-disabled'); }
+});
+
+// Reattach seat if the user loads with ?code=
+try{ const b=document.getElementById('btnBuy'); if(b){ b.disabled=true; b.classList.add('is-disabled'); } }catch(e){};
+if (yourPersistId && roomCode){ socket.emit('reconnect:attach', {code: roomCode, persistId: yourPersistId}); }
+
+/* ---------- Rendering ---------- */
+
+/* ---- Drag-to-swap within your hand (refined) ---- */
+(function setupHandDrag(){
+  const hand = document.getElementById('yourHand');
+  if (!hand) return;
+  if (hand._dragBound) return; hand._dragBound = true;
+
+  let dragging = null;   // {el,id,startX,startY,offsetX,offsetY,pointerId}
+  let hoverTarget = null;
+  const HOLD_MS = 140;
+  let holdTimer = null;
+  let downPos = null;
+
+  function cardElFromEvent(ev){
+    const t = ev.target.closest && ev.target.closest('.card[data-card-id]');
+    return t || null;
+  }
+  function clamp(val, min, max){ return Math.max(min, Math.min(max, val)); }
+
+  function startDrag(ev, el){
+    if (window.sortMode !== 'manual'){
+      syncHandOrderFromDOM();
+      window.sortMode = 'manual';
+    }
+
+    if (dragging) return;
+    const rect = el.getBoundingClientRect();
+    const x = (ev.clientX != null ? ev.clientX : (ev.touches && ev.touches[0].clientX));
+    const y = (ev.clientY != null ? ev.clientY : (ev.touches && ev.touches[0].clientY));
+    dragging = {
+      el, id: el.getAttribute('data-card-id'),
+      startX: x, startY: y,
+      offsetX: x - rect.left, offsetY: y - rect.top,
+      pointerId: (ev.pointerId != null ? ev.pointerId : null)
+    };
+    try{ ev.target.setPointerCapture && ev.target.setPointerCapture(dragging.pointerId); }catch(e){}
+    el.classList.add('dragging');
+    el.style.willChange = 'transform';
+    el.style.pointerEvents = 'none';
+    el.style.zIndex = '5';
+    document.body.classList.add('hand-drag-active');
+  }
+
+  function moveDrag(ev){
+    if (!dragging) return;
+    const x = (ev.clientX != null ? ev.clientX : (ev.touches && ev.touches[0].clientX));
+    const y = (ev.clientY != null ? ev.clientY : (ev.touches && ev.touches[0].clientY));
+    const handRect = hand.getBoundingClientRect();
+    const nx = clamp(x - dragging.offsetX, handRect.left, handRect.right - dragging.el.offsetWidth);
+    const ny = clamp(y - dragging.offsetY, handRect.top,  handRect.bottom - dragging.el.offsetHeight);
+    dragging.el.style.transform = `translate(${nx - dragging.el.offsetLeft}px, ${ny - dragging.el.offsetTop}px) scale(1.004)`;
+
+    // Only consider hover targets within the hand
+    const elUnder = document.elementFromPoint(x,y);
+    const cand = (elUnder && elUnder.closest) ? elUnder.closest('#yourHand .card[data-card-id]') : null;
+    if (hoverTarget && hoverTarget !== cand){ hoverTarget.classList.remove('drop-hover'); }
+    hoverTarget = (cand && cand !== dragging.el) ? cand : null;
+    if (hoverTarget) hoverTarget.classList.add('drop-hover');
+  }
+
+  function cancelDrag(){
+    if (!dragging) return;
+    try{ hand.releasePointerCapture && hand.releasePointerCapture(dragging.pointerId); }catch(e){}
+    dragging.el.classList.remove('dragging');
+    dragging.el.style.transform = '';
+    dragging.el.style.pointerEvents = '';
+    dragging.el.style.zIndex = '';
+    document.body.classList.remove('hand-drag-active');
+    if (hoverTarget){ hoverTarget.classList.remove('drop-hover'); hoverTarget = null; }
+    dragging = null;
+  }
+
+  function finishDrag(){
+    if (!dragging) return;
+    const srcId = dragging.id;
+    const dstId = hoverTarget && hoverTarget.getAttribute('data-card-id');
+    const changed = !!dstId && dstId !== srcId;
+    if (changed){
+      reconcileHandOrder();
+      const a = window.handOrder.indexOf(srcId);
+      const b = window.handOrder.indexOf(dstId);
+      if (a>=0 && b>=0){
+        const t = window.handOrder[a]; window.handOrder[a] = window.handOrder[b]; window.handOrder[b] = t;
+        window.sortMode = 'manual';
+      }
+    }
+    cancelDrag();
+    if (changed){ renderHand(); } // only re-render if an actual swap occurred
+  }
+
+  hand.addEventListener('pointerdown', (ev)=>{
+    const el = cardElFromEvent(ev);
+    if (!el) return;
+    downPos = {x: ev.clientX||0, y: ev.clientY||0};
+    holdTimer = window.setTimeout(()=> startDrag(ev, el), HOLD_MS);
+  }, {passive:true});
+
+  hand.addEventListener('pointermove', (ev)=>{
+    if (holdTimer){
+      const dx = Math.abs((ev.clientX||0)-(downPos?.x||0));
+      const dy = Math.abs((ev.clientY||0)-(downPos?.y||0));
+      if (dx>6 || dy>6){
+        window.clearTimeout(holdTimer); holdTimer=null;
+        const el = cardElFromEvent(ev);
+        if (el) startDrag(ev, el);
+      }
+    } else if (dragging){
+      moveDrag(ev);
+      ev.preventDefault();
+    }
+  }, {passive:false});
+
+  function endAll(){
+    if (holdTimer){ window.clearTimeout(holdTimer); holdTimer=null; }
+    if (dragging) finishDrag();
+  }
+  hand.addEventListener('pointerup', endAll);
+  hand.addEventListener('pointercancel', cancelDrag);
+  hand.addEventListener('pointerleave', (ev)=>{ if (dragging) moveDrag(ev); });
+})();
+function renderTable(){
+  if(!state||!state.players||!state.preset){return;} const me = (state && state.you) ? state.you : {};
+  $('#youName').textContent = (me?.name||'') + (me?.seat ? ` (Seat ${me.seat})` : '');
+  $('#buysUsed').textContent = me?.buysUsed ?? 0;
+  $('#turnName').textContent = state.players[state.turn].name;
+  $('#roundIdx').textContent = (state.roundIndex+1) + ' / ' + state.preset.rounds.length;
+
+  const container = $('#otherPlayers'); container.innerHTML='';
+  state.players.forEach((p, idx)=>{
+    if (p.id === me.id) return;
+    const div = document.createElement('div');
+    div.className = 'seat';
+    const arrow = (idx===state.turn)?' ←':'';
+    div.innerHTML = `<div class=\"name\">${p.name} (Seat ${p.seat||'-'})${arrow}</div>
+      <div class="cards">Cards: ${p.count}</div>
+      <div>Melded: ${p.hasMelded?'Yes':'No'}</div>
+      <div>Score: ${p.score}</div>`;
+    container.appendChild(div);
+  });
+
+  $('#stockCount').textContent = state.stockCount;
+  $('#discardCount').textContent = state.discardCount;
+  const up = state.topDiscard; $('#upcard').innerHTML = up? cardHTML(up,true):'';
+
+  renderHand();
+  renderMelds();
+  renderDraft();
+  updateActions();
+
+  try{ if (window.voice) window.voice.decorateGameUI(state); }catch(e){}
+}
+
+function renderHand(){
+  const handDiv = $('#yourHand'); handDiv.innerHTML='';
+  const cards = (state.you?.hand||[]);
+  
+  reconcileHandOrder();
+  let sorted;
+  if (window.sortMode === 'manual'){
+    const orderMap = new Map(window.handOrder.map((id,i)=>[id,i]));
+    sorted = [...cards].sort((a,b)=>(orderMap.get(a.id)??0)-(orderMap.get(b.id)??0));
+  } else {
+    sorted = [...cards].sort(window.sortMode==='value' ? compareCardsValue : compareCards);
+  }
+
+  // Responsive scale: aim for ~2 rows; compute columns and scale to fit container width
+  const avail = handDiv.clientWidth || handDiv.getBoundingClientRect().width || 800;
+  const n = sorted.length;
+  const rows = (n>12)?3:2; // for very large hands allow 3 rows
+  const cols = Math.max(1, Math.ceil(n / rows));
+  const baseW = 120, gap = 6;
+  const needed = cols*baseW + (cols-1)*gap;
+  let scale = Math.min(1, Math.max(0.55, avail / needed));
+  handDiv.style.setProperty('--cardScale', String(scale));
+  sorted.forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'card' + (isRed(c.s)?' red':'') + (selectedIds.has(c.id)?' selected':'');
+    el.setAttribute('data-card-id', String(c.id));
+    el.innerHTML = `<div class="rank">${c.r==='JOKER'?'JOKER':c.r}</div><div class="suit">${c.s}</div><div class="pips">${pip(c)}</div>`;
+    el.onclick = ()=>{ if (selectedIds.has(c.id)) selectedIds.delete(c.id); else selectedIds.add(c.id); renderHand(); updateActions(); };
+    handDiv.appendChild(el);
+  });
+}
+function renderMelds(){
+  const mwrap = $('#meldsArea'); mwrap.innerHTML='';
+  state.melds.forEach((m, i)=>{
+    const d = document.createElement('div'); d.className='meld';
+    d.innerHTML = `<div class="meldTitle">#${i+1} ${m.type.toUpperCase()} — owner: ${nameById(m.ownerId)}</div>`;
+    const row = document.createElement('div'); row.style.display='flex'; row.style.flexWrap='wrap'; row.style.gap='4px';
+    m.cards.forEach(c => {
+      const card = document.createElement('div');
+      card.className='card tiny' + (isRed(c.s)?' red':'');
+      card.innerHTML = tinyCardInner(c);
+      card.onclick = ()=>{ selectedMeldIndex = i; $$('.meld').forEach(el=>el.style.outline='none'); d.style.outline='2px solid var(--accent)'; };
+      row.appendChild(card);
+    });
+    d.appendChild(row);
+    mwrap.appendChild(d);
+  });
+}
+function renderDraft(){
+  const area = $('#draftArea'); area.innerHTML='';
+  draftMelds.forEach((m, idx)=>{
+    const row = document.createElement('div'); row.className='row';
+    const tag = document.createElement('div'); tag.textContent = `${idx+1}. ${m.type.toUpperCase()}`; tag.style.padding='4px 8px'; tag.style.border='1px solid #333'; tag.style.borderRadius='8px';
+    const cards = document.createElement('div'); cards.style.display='flex'; cards.style.gap='4px'; cards.style.flexWrap='wrap';
+    m.cardIds.forEach(cid=>{
+      const c = (state.you?.hand||[]).find(x=>x.id===cid) || findCardInDraft(cid);
+      const card = document.createElement('div'); card.className = 'card tiny' + (isRed(c.s)?' red':'');
+      card.innerHTML = tinyCardInner(c); cards.appendChild(card);
+    });
+    const del = document.createElement('button'); del.textContent='Remove'; del.onclick=()=>{ draftMelds.splice(idx,1); renderDraft(); };
+    row.appendChild(tag); row.appendChild(cards); row.appendChild(del); area.appendChild(row);
+  });
+}
+function findCardInDraft(cid){
+  // Try to find the original card details from current hand snapshot or melds (best-effort)
+  for (const c of (state.you?.hand||[])) if (c.id===cid) return c;
+  for (const m of state.melds) for (const c of m.cards) if (c.id===cid) return c;
+  return {r:'?', s:'♠', id:cid};
+}
+
+function updateActions(){
+  const myTurn = state.players[state.turn].id === state.you.id;
+  $('#btnDrawStock').disabled = !myTurn || state.turnHasDrawn || state.forceDrawDiscard;
+  $('#btnDrawDiscard').disabled = !myTurn || state.turnHasDrawn || !state.topDiscard;
+  $('#btnDiscard').disabled = !myTurn || !state.turnHasDrawn || selectedIds.size!==1;
+  const hasJoker = (selectedMeldIndex!=null) && !!(state.melds?.[selectedMeldIndex]?.cards?.some(c=>c.r==='JOKER'));
+  $('#btnSwapJoker').disabled = !myTurn || state.turnHasDrawn || !hasJoker || selectedIds.size!==1;
+  const contract = state.preset.rounds[state.roundIndex];
+  const canGoOut = myTurn && state.you.hand.length===0 && contract.noDiscard;
+  $('#btnGoOut').disabled = !canGoOut;
+  // Disable Buy if you've laid down or are out
+  if (document.getElementById('btnBuy')){
+    const meDown = state.you?.hasMelded; const empty = (state.you?.hand||[]).length===0;
+    document.getElementById('btnBuy').disabled = !!meDown || empty;
+  }
+  // Buy button visibility handled by buy:open/close events
+
+  // Buy decision gating: while the decision is open, gray specific draw buttons
+  try{
+    const pb = state.pendingBuy;
+    if (myTurn && pb && pb.decisionOpen){
+      if (pb.allow === true){
+        // Allow: disable taking the upcard until draw resolves
+        $('#btnDrawDiscard').disabled = true;
+      } else if (pb.allow === false){
+        // Deny: disable drawing from stock (force upcard draw path)
+        $('#btnDrawStock').disabled = true;
+      }
+    }
+  }catch(e){}
+
+  try{
+    const pbX = state.pendingBuy;
+    const meDownX = !!(state.you && state.you.hasMelded);
+    if (myTurn && pbX && pbX.decisionOpen && pbX.allow===true && meDownX && !state.turnHasDrawn){
+      try{ document.getElementById('btnDrawStock').disabled = false; }catch(e){}
+      try{ document.getElementById('btnDrawDiscard').disabled = !state.topDiscard; }catch(e){}
+    }
+  }catch(e){}
+
+}
+
+
+function renderScores(selector, players){
+  const div = document.createElement('div');
+  const table = document.createElement('table');
+  table.style.width='100%'; table.style.borderCollapse='collapse';
+  const head = document.createElement('tr'); head.innerHTML = '<th style="text-align:left">Player</th><th style="text-align:right">Score (lower is better)</th>';
+  table.appendChild(head);
+  (players||state.players).forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.name}</td><td style="text-align:right">${p.score}</td>`;
+    table.appendChild(tr);
+  });
+  const wrap = $(selector); wrap.innerHTML=''; wrap.appendChild(table);
+}
+
+/* ---------- Helpers ---------- */
+function addToDraft(kind){
+  const ids = Array.from(selectedIds);
+  if (kind==='set' && ids.length<3) return toast('Select ≥3 cards for a set');
+  if (kind==='run' && ids.length<4) return toast('Select ≥4 cards for a run');
+  draftMelds.push({type:kind, cardIds: ids});
+  selectedIds.clear();
+  renderHand(); renderDraft();
+}
+function pip(c){ return c.r==='JOKER' ? '🃏' : c.s; }
+function cardScore(c, sc){
+  if (!c) return 0;
+  const s = sc || {twoToNine:'face', tenFace:10, ace:15, joker:25, twosSpecial:false, twoWild:20};
+  if (c.r==='JOKER') return s.joker;
+  if (c.r==='A') return s.ace;
+  if (['10','J','Q','K'].includes(c.r)) return s.tenFace;
+  if (c.r==='2' && s.twosSpecial) return s.twoWild;
+  const n = parseInt(c.r,10); return isNaN(n) ? 0 : (s.twoToNine==='face' ? n : s.twoToNine);
+}
+function isRed(s){ return s==='♥' || s==='♦'; }
+function tinyCardInner(c){ return `<div class="rank">${c.r==='JOKER'?'JOKER':c.r}</div><div class="suit">${c.s}</div><div class="pips">${pip(c)}</div>`; }
+function cardHTML(c, tiny=false){ return `<div class="card ${tiny?'tiny':''} ${isRed(c.s)?' red':''}">${tinyCardInner(c)}</div>`; }
+function nameById(id){ const p = state.players.find(x=>x.id===id); return p? p.name : 'Player'; }
+function compareCards(a,b){
+  const ordS = {'♣':0,'♦':1,'♥':2,'♠':3,'🃏':4};
+  const ordR = {'A':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'JOKER':99};
+  if (a.r==='JOKER' && b.r!=='JOKER') return 1;
+  if (b.r==='JOKER' && a.r!=='JOKER') return -1;
+  if (a.s!==b.s) return ordS[a.s]-ordS[b.s];
+  return ordR[a.r]-ordR[b.r];
+}
+
+// Compare by point value (ascending), fallback to suit+rank for ties
+function compareCardsValue(a,b){
+  const s = state?.scoring || {twoToNine:'face', tenFace:10, ace:15, joker:25, twosSpecial:false, twoWild:20};
+  const va = cardScore(a, s), vb = cardScore(b, s);
+  if (va !== vb) return va - vb;
+  // Tie on point value: order by rank first (10 < J < Q < K) then suit for stability.
+  const ordR = {'A':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'T':10,'J':11,'Q':12,'K':13,'JOKER':99};
+  const ra = ordR[a.r] ?? 0, rb = ordR[b.r] ?? 0;
+  if (ra !== rb) return ra - rb;
+  const ordS = {'♣':0,'♦':1,'♥':2,'♠':3,'🃏':4};
+  const sa = ordS[a.s] ?? 0, sb = ordS[b.s] ?? 0;
+  return sa - sb;
+};
+
+
+socket.on('chat:msg', (msg)=>{
+  const l = document.getElementById('chatLobbyMessages');
+  const t = document.getElementById('chatTableMessages');
+  if (l) pushChat(l, msg);
+  if (t) pushChat(t, msg);
+});
+
+socket.on('buy:prompt', ()=>{
+  const meTurn = (state?.players?.[state?.turn]?.id === state?.you?.id);
+  const el = document.getElementById('buyPrompt'); if (meTurn && el){ el.classList.remove('hidden'); }
+});
+const btnAllowBuys = document.getElementById('btnAllowBuys');
+if (btnAllowBuys && !btnAllowBuys._bound){
+  btnAllowBuys._bound=true; btnAllowBuys.onclick = ()=>{ socket.emit('buy:decision', {code: roomCode, allow:true}); document.getElementById('buyPrompt')?.classList.add('hidden'); };
+}
+const btnDenyBuys = document.getElementById('btnDenyBuys');
+if (btnDenyBuys && !btnDenyBuys._bound){
+  btnDenyBuys._bound=true; btnDenyBuys.onclick = ()=>{ socket.emit('buy:decision', {code: roomCode, allow:false}); document.getElementById('buyPrompt')?.classList.add('hidden'); };
+}
+
+/* === Modal theming for Buy Request === */
+(function(){
+  function themeBuyPrompt(){
+    const el = document.getElementById('buyPrompt');
+    if (!el) return;
+    el.classList.add('modal-theme');
+    const allow = document.getElementById('btnAllowBuys');
+    const deny  = document.getElementById('btnDenyBuys');
+    if (allow) allow.classList.add('primary');
+    if (deny)  deny.classList.add('secondary');
+  }
+  themeBuyPrompt();
+  try{ document.addEventListener('sr:state', themeBuyPrompt); }catch(e){}
+})();
+
+/* === Modal theming for Buy Request (robust hooks) === */
+(function(){
+  function themeBuyPromptRobust(){
+    const el = document.getElementById('buyPrompt');
+    if (!el) return;
+    el.classList.add('modal-theme');
+    const allow = document.getElementById('btnAllowBuys');
+    const deny  = document.getElementById('btnDenyBuys');
+    if (allow) allow.classList.add('primary');
+    if (deny)  deny.classList.add('secondary');
+  }
+  // Run after DOM ready
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', themeBuyPromptRobust, {once:true});
+  } else {
+    themeBuyPromptRobust();
+  }
+  // Also hook if socket is available
+  try{
+    if (window.socket && window.socket.on){
+      window.socket.on('buy:prompt', themeBuyPromptRobust);
+    }
+  }catch(e){}
+  // Observe DOM in case modal is injected later
+  try{
+    const mo = new MutationObserver((m)=>{ for(const rec of m){ if (rec.addedNodes) themeBuyPromptRobust(); } });
+    mo.observe(document.documentElement, {childList:true, subtree:true});
+  }catch(e){}
+})();
+
+/* === Force Buy Prompt Modal Styling === */
+(function(){
+  function forceBuyPromptStyle(){
+    const el = document.getElementById('buyPrompt');
+    if(!el) return;
+    const allow=document.getElementById('btnAllowBuys');
+    const deny=document.getElementById('btnDenyBuys');
+    if(allow) allow.style.color='#fff';
+    if(deny) deny.style.color='#fff';
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded', forceBuyPromptStyle);
+  } else { forceBuyPromptStyle(); }
+  try{ if(window.socket && window.socket.on){ window.socket.on('buy:prompt', forceBuyPromptStyle); } }catch(e){}
+})();
+
+})();
+</script><script>// Simple, robust voice chat with mic button in lobby & table chat, and iOS autoplay unlock
+let ICE = { iceServers: [
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' }
+]};
+(async()=>{
+  try{
+    const r = await fetch('/voice-config');
+    if (r.ok){
+      const cfg = await r.json();
+      if (cfg && cfg.iceServers && cfg.iceServers.length){ ICE = cfg; }
+    }
+    console.log('[voice] Using dynamic ICE config', ICE);
+  }catch(e){ console.warn('[voice] ICE fetch failed', e); }
+})();
+
+// --- iOS/Safari/Chrome mobile playback unlocker ---
+const __playbackUnlock = { installed:false, unlocked:false, contexts:new Set(), elements:new Set() };
+function registerAudioContext(ctx){
+  try{ if (ctx && ctx.state !== 'running'){ __playbackUnlock.contexts.add(ctx); } ensurePlaybackUnlocked(); }catch(e){}
+}
+function registerAutoplayEl(el){
+  try{
+    if (!el) return;
+    try{ el.autoplay = true; }catch(e){}
+    try{ el.playsInline = true; el.setAttribute('playsinline',''); }catch(e){}
+    try{ el.muted = false; }catch(e){}
+    __playbackUnlock.elements.add(el);
+    ensurePlaybackUnlocked();
+  }catch(e){}
+}
+function ensurePlaybackUnlocked(){
+  try{
+    if (__playbackUnlock.unlocked) return;
+    if (!__playbackUnlock.installed){
+      const resumeAll = ()=>{
+        try{
+          __playbackUnlock.contexts.forEach(ctx=>{ try{ if (ctx.state !== 'running') ctx.resume(); }catch(e){} });
+          __playbackUnlock.elements.forEach(el=>{ try{ const p = el.play(); if (p && typeof p.catch==='function') p.catch(()=>{}); }catch(e){} });
+          __playbackUnlock.unlocked = true;
+          ['touchend','pointerup','click','keydown'].forEach(ev=> window.removeEventListener(ev, resumeAll, true));
+          document.removeEventListener('visibilitychange', resumeAll, true);
+        }catch(e){}
+      };
+      ['touchend','pointerup','click','keydown'].forEach(ev=> window.addEventListener(ev, resumeAll, true));
+      document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) resumeAll(); }, true);
+      __playbackUnlock.installed = true;
+    }
+  }catch(e){}
+}
+
+(function(){
+  if (typeof window !== 'undefined'){
+    if (window.__VOICE_SINGLETON__) return;
+    window.__VOICE_SINGLETON__ = true;
+  }
+  const socket = (function(){ try{ return window.voiceSocket || (window.voiceSocket = io()); }catch(e){ return null; } })();
+
+  // State
+  const peers = new Map(); // sid -> RTCPeerConnection
+  let localStream = null;
+  let joinedVoice = false;
+  let myPid = null;
+
+  function log(){ try{ console.log('[voice]', ...arguments); }catch(e){} }
+  function ensureAudioContainer(){
+    if (!document.getElementById('voice-audio-container')){
+      const div = document.createElement('div'); div.id = 'voice-audio-container'; div.hidden = true; document.body.appendChild(div);
+    }
+  }
+
+  async function ensureLocalStream(){
+    if (localStream) return localStream;
+    const ms = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true },
+      video: false
+    });
+    ms.getAudioTracks().forEach(t => t.enabled = false); // start disabled until mic toggle
+    wireSelfVU(ms);
+    localStream = ms;
+    return ms;
+  }
+
+  function wireSelfVU(stream){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC();
+      registerAudioContext(ac);
+      const src = ac.createMediaStreamSource(stream);
+      const analyser = ac.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      function tick(){
+        try{
+          analyser.getByteTimeDomainData(data);
+          let sum=0; for (let i=0;i<data.length;i++){ const v=(data[i]-128)/128; sum+=v*v; }
+          const rms = Math.sqrt(sum/data.length);
+          const btns = document.querySelectorAll('[data-voice-self]');
+          btns.forEach(btn=>{
+            btn.style.setProperty('--vu', String(Math.min(1, rms*6)));
+            if (btn.classList.contains('is-on') && rms>0.02){
+              btn.classList.add('is-speaking');
+              setTimeout(()=>btn.classList.remove('is-speaking'), 200);
+            }
+          });
+        }catch(e){}
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }catch(e){}
+  }
+
+  function createPeer(peerSid){
+    if (peers.has(peerSid)) return peers.get(peerSid);
+    const pc = new RTCPeerConnection(ICE);
+    peers.set(peerSid, pc);
+    pc.onicecandidate = (ev)=>{ if (ev.candidate){ socket.emit('voice:signal', {to: peerSid, data: {type:'candidate', candidate: ev.candidate}}); } };
+    pc.onnegotiationneeded = async ()=>{
+      try{
+        const offer = await pc.createOffer({offerToReceiveAudio:true, offerToReceiveVideo:false});
+        await pc.setLocalDescription(offer);
+        socket.emit('voice:signal', {to: peerSid, data: offer});
+      }catch(e){ log('negotiation err', e); }
+    };
+    pc.ontrack = (ev)=>{
+      ensureAudioContainer();
+      const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+      let audio = document.getElementById('voice-audio-'+peerSid);
+      if (!audio){
+        audio = document.createElement('audio');
+        audio.autoplay = true; audio.playsInline = true; audio.setAttribute('playsinline','');
+        audio.id = 'voice-audio-'+peerSid;
+        document.getElementById('voice-audio-container').appendChild(audio);
+        registerAutoplayEl(audio);
+      }
+      audio.srcObject = stream;
+      try{ const p = audio.play(); if (p && typeof p.catch==='function') p.catch(()=>{}); }catch(e){};
+    };
+    return pc;
+  }
+
+  async function callPeer(peerSid){
+    const pc = createPeer(peerSid);
+    try{
+      if (localStream && !pc.__localsAdded){
+        localStream.getTracks().forEach(t=> pc.addTrack(t, localStream));
+        pc.__localsAdded = true;
+      } else if (!pc.__recvOnly){
+        try{ pc.addTransceiver('audio', { direction: 'recvonly' }); }catch(e){};
+        pc.__recvOnly = true;
+      }
+      // offer by onnegotiationneeded
+    }catch(e){}
+  }
+
+  async function handleSignal(fromSid, data){
+    const pc = createPeer(fromSid);
+    if (data.type === 'offer'){
+      await pc.setRemoteDescription(new RTCSessionDescription(data));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      socket.emit('voice:signal', {to: fromSid, data: answer});
+    } else if (data.type === 'answer'){
+      await pc.setRemoteDescription(new RTCSessionDescription(data));
+    } else if (data.type === 'candidate' && data.candidate){
+      try{ await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); }catch(e){};
+    }
+  }
+
+  // Mic button in chat input (lobby + table)
+  function ensureMicIn(containerId){
+    const row = document.querySelector(`#${containerId} .chatInputRow`);
+    if (!row) return false;
+    let mic = row.querySelector('[data-voice-self]');
+    if (!mic){
+      mic = document.createElement('button');
+      mic.className = 'mic-btn';
+      mic.title = 'Toggle Microphone';
+      mic.setAttribute('data-voice-self','1');
+      row.prepend(mic);
+    }
+    mic.onclick = async ()=>{
+      try{
+        ensurePlaybackUnlocked();
+        await ensureLocalStream();
+        const on = mic.classList.toggle('is-on');
+        if (on && !joinedVoice){
+          const code = window.roomCode || (window.state && window.state.code) || (document.getElementById('roomCodeTable') && document.getElementById('roomCodeTable').textContent) || (document.getElementById('roomCode') && document.getElementById('roomCode').textContent) || '';
+          const my = (window.state && window.state.you && window.state.you.id) || null;
+          if (my) { try{ window.myPid = my; }catch(e){} }
+          socket.emit('voice:join', {code, pid: (window.myPid || null)});
+          joinedVoice = true;
+        }
+        if (localStream){
+          localStream.getAudioTracks().forEach(t=> t.enabled = on);
+          if (on){
+            peers.forEach(pc=>{
+              if (!pc.__localsAdded){ localStream.getTracks().forEach(t=> pc.addTrack(t, localStream)); pc.__localsAdded = true; }
+            });
+          }
+        }
+      }catch(e){ log('mic toggle err', e); }
+    };
+    return true;
+  }
+
+  function wireUI(){
+    try{
+      ensureMicIn('chatLobby');
+      ensureMicIn('chatTable');
+      const lobby = document.getElementById('lobby');
+      if (lobby && 'MutationObserver' in window){
+        const mo = new MutationObserver(()=>{ ensureMicIn('chatLobby'); });
+        mo.observe(lobby, {subtree:true, childList:true});
+      }
+    }catch(e){}
+  }
+
+  // Socket signaling
+  if (socket){
+    socket.on('voice:peers', async ({peers})=>{
+      try{
+        const list = Array.isArray(peers) ? peers.map(sid=>({sid})) : peers;
+        list.forEach(({sid})=>{ createPeer(sid); });
+        for (const {sid} of list){ await callPeer(sid); }
+      }catch(e){ log('peers err', e); }
+    });
+    socket.on('voice:peer-joined', async (payload)=>{
+      const sid = payload && (payload.sid || payload.id);
+      try{ if (sid && !peers.has(sid)) await callPeer(sid); }catch(e){ log('peer joined err', e); }
+    });
+    socket.on('voice:peer-left', (payload)=>{
+      const sid = payload && (payload.sid || payload.id);
+      try{ const pc = peers.get(sid); if (pc){ pc.close(); peers.delete(sid); } const a = document.getElementById('voice-audio-'+sid); if (a) a.remove(); }catch(e){};
+    });
+    socket.on('voice:signal', ({from, data})=>{ try{ handleSignal(from, data); }catch(e){}; });
+  }
+
+  window.voice = { onRoomUpdate(snap){ try{ if (snap && snap.you && snap.you.id) window.myPid = snap.you.id; wireUI(); }catch(e){} } };
+
+  document.addEventListener('DOMContentLoaded', ()=>{ try{ ensurePlaybackUnlocked(); }catch(e){}; wireUI(); });
+})();</script><script>
+// Chrome iOS/mobile audio unlock + playsinline/autoplay enforcement
+(function(){
+  const UA = navigator.userAgent || "";
+  const isiOS = /iPad|iPhone|iPod/.test(UA);
+  const isCriOS = /CriOS/.test(UA); // Chrome on iOS
+  const isMobileChrome = /Chrome\/\d+/.test(UA) && /Mobile/.test(UA);
+  const needsUnlock = isiOS || isCriOS || isMobileChrome;
+
+  // Shared AudioContext for WebKit/iOS; resume on gesture/visibility
+  let AC = null;
+  function getAC(){
+    if (!AC){
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) AC = new Ctx();
+      window.__voiceAudioContext = AC;
+    }
+    return AC;
+  }
+  async function ensureAC(){
+    try{
+      const ac = getAC();
+      if (!ac) return;
+      if (ac.state === 'suspended'){ await ac.resume(); }
+      // iOS trick: play a 1-sample silent buffer to fully unlock playback
+      const b = ac.createBuffer(1, 1, ac.sampleRate);
+      const src = ac.createBufferSource();
+      src.buffer = b;
+      src.connect(ac.destination);
+      src.start(0);
+    }catch(e){ console.warn('[voice-fix] ensureAC failed', e); }
+  }
+
+  // Force playsinline/autoplay for any <audio> nodes; attempt play()
+  function patchAudioTag(a){
+    try{
+      if (!a) return;
+      a.setAttribute('playsinline','');
+      a.setAttribute('autoplay','');
+      a.setAttribute('preload','auto');
+      // Do not force muted globally; remote streams must be audible.
+      if (typeof a.play === 'function'){
+        const p = a.play();
+        if (p && typeof p.catch === 'function'){
+          p.catch(()=>{
+            // show tap-to-unlock if needed
+            showUnlock();
+          });
+        }
+      }
+    }catch(e){}
+  }
+
+  // Observe audio elements added dynamically (for remote peer audio tags)
+  const mo = new MutationObserver((muts)=>{
+    muts.forEach(m=>{
+      m.addedNodes && m.addedNodes.forEach(node=>{
+        if (node && node.tagName === 'AUDIO'){ patchAudioTag(node); }
+        // also scan descendants once
+        if (node && node.querySelectorAll){
+          node.querySelectorAll('audio').forEach(patchAudioTag);
+        }
+      });
+    });
+  });
+
+  function startObserver(){
+    try{
+      mo.observe(document.documentElement, { childList:true, subtree:true });
+      // patch any existing
+      document.querySelectorAll('audio').forEach(patchAudioTag);
+    }catch(e){}
+  }
+
+  // Minimal "Tap to enable audio" overlay
+  let overlay;
+  function showUnlock(){
+    if (overlay || !needsUnlock) return;
+    overlay = document.createElement('div');
+    overlay.id = 'voice-unlock-overlay';
+    overlay.style.cssText = [
+      'position:fixed','inset:0','z-index:2147483647','display:flex',
+      'align-items:center','justify-content:center','background:rgba(0,0,0,0.6)',
+      'color:white','font-family:sans-serif','-webkit-user-select:none','user-select:none'
+    ].join(';');
+    overlay.innerHTML = '<div style="text-align:center;max-width:90%"><div style="font-size:22px;font-weight:700;margin-bottom:8px">Enable Audio</div><div style="opacity:0.9">Tap anywhere to allow voice playback on your device.</div></div>';
+    const dismiss = async ()=>{
+      await ensureAC();
+      try{ overlay.remove(); }catch(e){}
+      overlay = null;
+    };
+    overlay.addEventListener('click', dismiss, {passive:true});
+    overlay.addEventListener('touchend', dismiss, {passive:true});
+    document.body.appendChild(overlay);
+  }
+
+  function gestureUnlock(){
+    ensureAC();
+    // attempt to play any current <audio>
+    document.querySelectorAll('audio').forEach(a=>{
+      if (a.paused){
+        const p = a.play();
+        if (p && p.catch){ p.catch(()=>{}) }
+      }
+    });
+  }
+
+  document.addEventListener('visibilitychange', ()=>{
+    if (document.visibilityState === 'visible'){ ensureAC(); }
+  });
+
+  // First boot
+  document.addEventListener('DOMContentLoaded', ()=>{
+    if (!needsUnlock) return;
+    startObserver();
+    // Add global gesture unlock
+    ['click','touchend','pointerup','keydown'].forEach(ev=>{
+      window.addEventListener(ev, gestureUnlock, { once:false, passive:true });
+    });
+    // Proactively unlock once
+    ensureAC();
+    // If the app's voice.js exposes a hook, call it
+    if (window.voice && typeof window.voice.onMobileInit === 'function'){
+      try{ window.voice.onMobileInit(); }catch(e){}
+    }
+  });
+})();
+</script></body>
+</html>
+<div class="modal hidden" id="buyPrompt">
+<div class="modalContent">
+<div class="title">Allow Buy Requests for the previous discard?</div>
+<div class="actions">
+<button id="btnAllowBuys">Allow</button>
+<button id="btnDenyBuys">Deny</button>
+</div>
+</div>
+</div>
